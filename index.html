@@ -31,22 +31,38 @@
       color: var(--text);
       display:flex;
       justify-content:center;
+      align-items:flex-start;            /* ✅ wichtig: nicht vertikal "festklemmen" */
       padding:20px 12px 40px;
+      overflow:auto;                    /* ✅ falls nötig, body darf scrollen */
     }
 
+    /* ✅ Phone wird viewport-hoch + innen scrollt es */
     .phone{
       width:min(460px, 96vw);
+      height: calc(100dvh - 40px);      /* ✅ iOS: dynamic viewport height */
+      max-height: calc(100vh - 40px);   /* fallback */
       background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
       border: 1px solid rgba(255,255,255,.08);
       border-radius: 26px;
-      overflow:hidden;
       box-shadow: var(--shadow);
+      overflow: hidden;                /* bleibt: Rahmen bleibt clean */
+      display:flex;
+      flex-direction:column;
+    }
+
+    /* ✅ Das hier ist der Scroll-Bereich */
+    .screen{
+      overflow-y:auto;
+      -webkit-overflow-scrolling: touch; /* ✅ iOS smooth scrolling */
+      height: 100%;
+      padding-bottom: 18px;
     }
 
     .topbar{
       padding: 18px 18px 14px;
       background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
       border-bottom: 1px solid rgba(255,255,255,.08);
+      flex: 0 0 auto;
     }
     .topbar__title{
       font-size: 20px;
@@ -167,6 +183,7 @@
       width:100%;
       border-collapse: separate;
       border-spacing: 0 10px;
+      min-width: 420px; /* ✅ damit horizontal scroll in table möglich ist */
     }
     .prow{
       background: rgba(0,0,0,.22);
@@ -387,125 +404,128 @@
       </div>
     </header>
 
-    <!-- EDITOR -->
-    <section class="panel">
-      <h2 class="panel__title">Editor</h2>
+    <!-- ✅ Scroll Container -->
+    <div class="screen">
+      <!-- EDITOR -->
+      <section class="panel">
+        <h2 class="panel__title">Editor</h2>
 
-      <div class="card">
-        <div class="card__heading">Basis</div>
+        <div class="card">
+          <div class="card__heading">Basis</div>
 
-        <div class="editor-grid">
-          <div class="fields">
-            <div class="row2">
-              <div class="field">
-                <label for="inpLeaderName">Regierungschef</label>
-                <input id="inpLeaderName" placeholder="z.B. Markus Söder" />
+          <div class="editor-grid">
+            <div class="fields">
+              <div class="row2">
+                <div class="field">
+                  <label for="inpLeaderName">Regierungschef</label>
+                  <input id="inpLeaderName" placeholder="z.B. Markus Söder" />
+                </div>
+                <div class="field">
+                  <label for="inpLeaderRole">Titel</label>
+                  <input id="inpLeaderRole" placeholder="z.B. Ministerpräsident" />
+                </div>
               </div>
-              <div class="field">
-                <label for="inpLeaderRole">Titel</label>
-                <input id="inpLeaderRole" placeholder="z.B. Ministerpräsident" />
+
+              <div class="row2">
+                <div class="field">
+                  <label for="inpTotalSeats">Sitze im Parlament</label>
+                  <input id="inpTotalSeats" type="number" min="1" step="1" />
+                </div>
+                <div class="field">
+                  <label>Hinweis</label>
+                  <input value="Parteien unten editieren" disabled />
+                </div>
               </div>
             </div>
 
-            <div class="row2">
-              <div class="field">
-                <label for="inpTotalSeats">Sitze im Parlament</label>
-                <input id="inpTotalSeats" type="number" min="1" step="1" />
-              </div>
-              <div class="field">
-                <label>Hinweis</label>
-                <input value="Parteien unten editieren" disabled />
-              </div>
+            <div class="btnbar">
+              <button class="btn btn--ok" id="btnAddParty">+ Partei hinzufügen</button>
+              <button class="btn" id="btnNormalize">Sitze = Gesamt anpassen</button>
+              <button class="btn btn--danger" id="btnLoadExample">Beispiel laden</button>
+            </div>
+
+            <div class="hint">
+              * „Sitze = Gesamt anpassen“ skaliert die Parteisitze proportional auf die Landtagsgröße,
+              wenn du z.B. neue Werte reinklopfst.
             </div>
           </div>
+        </div>
 
-          <div class="btnbar">
-            <button class="btn btn--ok" id="btnAddParty">+ Partei hinzufügen</button>
-            <button class="btn" id="btnNormalize">Sitze = Gesamt anpassen</button>
-            <button class="btn btn--danger" id="btnLoadExample">Beispiel laden</button>
-          </div>
+        <div class="card">
+          <div class="card__heading">Parteien (editierbar)</div>
 
-          <div class="hint">
-            * „Sitze = Gesamt anpassen“ skaliert die Parteisitze proportional auf die Landtagsgröße,
-            wenn du z.B. neue Werte reinklopfst.
+          <div style="overflow-x:auto;">
+            <table class="ptable" id="partyTable" aria-label="Parteien bearbeiten"></table>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <div class="card__heading">Parteien (editierbar)</div>
+      <!-- Regierung -->
+      <section class="panel">
+        <h2 class="panel__title">Regierung</h2>
 
-        <div style="overflow-x:auto;">
-          <table class="ptable" id="partyTable" aria-label="Parteien bearbeiten"></table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Regierung -->
-    <section class="panel">
-      <h2 class="panel__title">Regierung</h2>
-
-      <div class="card">
-        <div class="card__heading">Politiker</div>
-        <div class="row row--big">
-          <div class="icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24">
-              <path fill="currentColor" d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/>
-            </svg>
-          </div>
-          <div class="row__text">
-            <div class="row__title" id="leaderName">—</div>
-            <div class="row__subtitle" id="leaderRole">—</div>
+        <div class="card">
+          <div class="card__heading">Politiker</div>
+          <div class="row row--big">
+            <div class="icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/>
+              </svg>
+            </div>
+            <div class="row__text">
+              <div class="row__title" id="leaderName">—</div>
+              <div class="row__subtitle" id="leaderRole">—</div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="card__heading">Regierungsparteien</div>
-        <div id="govPartiesList" class="party-list"></div>
-        <div class="hint" id="govHint"></div>
-      </div>
-    </section>
-
-    <!-- Parlament -->
-    <section class="panel">
-      <h2 class="panel__title">Parlament</h2>
-
-      <div class="card card--center">
-        <div class="seat-arc-wrap">
-          <svg id="seatArc" class="seat-arc" viewBox="0 0 600 360" role="img" aria-label="Sitzverteilung"></svg>
+        <div class="card">
+          <div class="card__heading">Regierungsparteien</div>
+          <div id="govPartiesList" class="party-list"></div>
+          <div class="hint" id="govHint"></div>
         </div>
+      </section>
 
-        <div class="muted" id="seatsLabel">Sitze im Parlament: —</div>
+      <!-- Parlament -->
+      <section class="panel">
+        <h2 class="panel__title">Parlament</h2>
 
-        <div class="legend" id="legend"></div>
-      </div>
-    </section>
+        <div class="card card--center">
+          <div class="seat-arc-wrap">
+            <svg id="seatArc" class="seat-arc" viewBox="0 0 600 360" role="img" aria-label="Sitzverteilung"></svg>
+          </div>
 
-    <!-- Regierung & Opposition -->
-    <section class="panel">
-      <h2 class="panel__title">Regierung &amp; Opposition</h2>
+          <div class="muted" id="seatsLabel">Sitze im Parlament: —</div>
 
-      <div class="card">
-        <div class="split">
-          <div class="split__label">Regierung</div>
-          <div class="split__bar" id="govBar"></div>
-          <div class="split__value" id="govCount">—</div>
+          <div class="legend" id="legend"></div>
         </div>
+      </section>
 
-        <div class="split">
-          <div class="split__label">Opposition</div>
-          <div class="split__bar" id="oppBar"></div>
-          <div class="split__value" id="oppCount">—</div>
+      <!-- Regierung & Opposition -->
+      <section class="panel">
+        <h2 class="panel__title">Regierung &amp; Opposition</h2>
+
+        <div class="card">
+          <div class="split">
+            <div class="split__label">Regierung</div>
+            <div class="split__bar" id="govBar"></div>
+            <div class="split__value" id="govCount">—</div>
+          </div>
+
+          <div class="split">
+            <div class="split__label">Opposition</div>
+            <div class="split__bar" id="oppBar"></div>
+            <div class="split__value" id="oppCount">—</div>
+          </div>
+
+          <div class="hint" id="seatSumHint"></div>
         </div>
+      </section>
 
-        <div class="hint" id="seatSumHint"></div>
-      </div>
-    </section>
-
-    <footer class="footer">
-      Alles läuft in <code>index.html</code>. Du kannst das Repo direkt als GitHub Pages deployen.
-    </footer>
+      <footer class="footer">
+        Alles läuft in <code>index.html</code>. Du kannst das Repo direkt als GitHub Pages deployen.
+      </footer>
+    </div>
   </main>
 
   <script>
@@ -560,6 +580,15 @@
       return `M ${start.x.toFixed(3)} ${start.y.toFixed(3)} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x.toFixed(3)} ${end.y.toFixed(3)}`;
     }
 
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
     // -----------------------------
     // Editor UI
     // -----------------------------
@@ -571,7 +600,6 @@
       const table = $("partyTable");
       table.innerHTML = "";
 
-      // Kopfzeile (einfach als erste "Row" im Table)
       const head = document.createElement("tr");
       head.innerHTML = `
         <td style="color: rgba(255,255,255,.55); font-weight:900; font-size:12px;">Name</td>
@@ -605,7 +633,6 @@
         table.appendChild(tr);
       });
 
-      // Bind events (inputs)
       table.querySelectorAll("input").forEach(inp => {
         inp.addEventListener("input", onPartyInputChange);
         inp.addEventListener("change", onPartyInputChange);
@@ -635,7 +662,7 @@
         STATE.parties[i][k] = (e.target.value || "").trim() || "Partei";
       }
 
-      renderAll(false); // ohne Editor komplett neu aufzubauen (schneller)
+      renderAll(false);
     }
 
     function bindTopEditor(){
@@ -686,42 +713,6 @@
     function normalizeSeatsToTotal(){
       const total = Math.max(1, Number(STATE.totalSeats) || 1);
       const s = sumSeats(STATE.parties);
-
-      if (s === 0){
-        // wenn alle 0 sind: alles bei 0 lassen
-        return;
-      }
-
-      // proportional skalieren + rundungsfehler ausgleichen
-      const scaled = STATE.parties.map(p => ({
-        ...p,
-        _raw: (p.seats / s) * total
-      }));
-
-      // erst runden
-      scaled.forEach(p => p.seats = Math.floor(p._raw));
-
-      // rest verteilen nach größtem rest
-      let rest = total - sumSeats(scaled);
-      scaled.sort((a,b) => (b._raw - Math.floor(b._raw)) - (a._raw - Math.floor(a._raw)));
-      for (let i=0; i<scaled.length && rest>0; i++){
-        scaled[i].seats += 1;
-        rest -= 1;
-      }
-
-      // ursprüngliche Reihenfolge wiederherstellen (nach name+color+inGovernment match ist overkill, daher: take current order via index)
-      // Wir bauen neu anhand STATE.parties Reihenfolge:
-      const byKey = new Map();
-      scaled.forEach(p => byKey.set(p.name + "|" + p.color + "|" + p.inGovernment + "|" + p._raw, p));
-      // simpler: einfach scaled zurück in die aktuelle Reihenfolge, indem wir sie nicht sortieren dauerhaft:
-      // -> wir haben sortiert. Daher: nochmal nach originaler Reihenfolge rekonstruieren über _raw unique geht nicht sicher.
-      // Lösung: sortieren nur mit index!
-    }
-
-    // Fix für normalize: index stabil halten
-    function normalizeSeatsToTotal(){
-      const total = Math.max(1, Number(STATE.totalSeats) || 1);
-      const s = sumSeats(STATE.parties);
       if (s === 0) return;
 
       const scaled = STATE.parties.map((p, idx) => ({
@@ -747,10 +738,8 @@
         rest -= 1;
       }
 
-      // zurücksortieren nach idx
       scaled.sort((a,b)=>a.idx-b.idx);
 
-      // in STATE schreiben
       STATE.parties = scaled.map(p => ({
         name: p.name,
         color: p.color,
@@ -759,24 +748,13 @@
       }));
     }
 
-    function escapeHtml(s){
-      return String(s)
-        .replaceAll("&","&amp;")
-        .replaceAll("<","&lt;")
-        .replaceAll(">","&gt;")
-        .replaceAll('"',"&quot;")
-        .replaceAll("'","&#039;");
-    }
-
     // -----------------------------
     // Anzeige-Render (Regierung/Parlament)
     // -----------------------------
     function renderDisplay(){
-      // Leader
       $("leaderName").textContent = STATE.leader.name || "—";
       $("leaderRole").textContent = STATE.leader.role || "—";
 
-      // Regierungsliste
       const govWrap = $("govPartiesList");
       govWrap.innerHTML = "";
 
@@ -826,7 +804,6 @@
         govWrap.appendChild(item);
       });
 
-      // Parlament Sitzlabel
       $("seatsLabel").textContent = `Sitze im Parlament: ${STATE.totalSeats}`;
     }
 
@@ -838,9 +815,6 @@
       const parties = STATE.parties.slice();
 
       const sum = sumSeats(parties);
-
-      // Wir zeichnen IMMER, auch wenn sum != total:
-      // Wir skalieren nur fürs Diagramm, damit es sauber aussieht.
       const scale = sum > 0 ? (total / sum) : 1;
 
       const cx = 300, cy = 300;
@@ -857,8 +831,6 @@
       parties.forEach((p, idx) => {
         const seatsScaled = (Number(p.seats)||0) * scale;
         const segDeg = (seatsScaled / total) * 180;
-
-        // Wenn 0 Sitze: überspringen, aber Winkel nicht ändern (sieht sonst komisch aus)
         if (segDeg <= 0.0001) return;
 
         const start = angle;
@@ -882,8 +854,6 @@
       legend.innerHTML = "";
 
       const parties = STATE.parties.slice();
-
-      // dynamisches Grid: 5 pro Reihe wie im Screenshot, aber falls mehr Parteien: mehrere Reihen
       const perRow = 5;
       const rows = Math.ceil(parties.length / perRow);
 
@@ -895,8 +865,6 @@
         rowNums.className = "legend-row";
 
         const slice = parties.slice(r*perRow, r*perRow + perRow);
-
-        // leere Zellen auffüllen, damit Grid gleich bleibt
         while (slice.length < perRow) slice.push(null);
 
         slice.forEach(p => {
@@ -915,7 +883,6 @@
             chip.style.background = p.color;
             chip.style.color = textColorOn(p.color);
             chip.textContent = p.name;
-
             num.textContent = Number(p.seats)||0;
           }
 
@@ -966,9 +933,6 @@
       }
     }
 
-    // -----------------------------
-    // render pipeline
-    // -----------------------------
     function renderAll(rebuildEditor=true){
       if (rebuildEditor) renderEditor();
       renderDisplay();
@@ -977,7 +941,6 @@
       renderGovOpp();
     }
 
-    // init
     bindTopEditor();
     renderAll(true);
   </script>
